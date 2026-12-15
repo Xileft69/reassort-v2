@@ -309,7 +309,7 @@ main,.page{padding-top:calc(10px + env(safe-area-inset-top))}h1{font-size:25px;l
   </div>
 </div>
 
-<div id="settingsBox" class="sheetOverlay hidden"><div class="panel sheet"><div class="sheetHead"><h2>Réglages</h2><button class="textbtn" onclick="fermerReglages()">Fermer</button></div><p class="notice">Félix V2 · 0.5 · bac à sable. Ne jamais utiliser le déploiement V1.</p><label for="sonChoix">Son de confirmation</label><select id="sonChoix" onchange="changerSon()"><option value="soft">Discret</option><option value="silent">Silencieux</option><option value="clear">Plus audible</option></select><button class="secondary full" onclick="initAudio();bip(true,true)">Écouter le son</button><label class="checkline"><input type="checkbox" id="offlineToggle" onchange="simulerOffline(this.checked)"> Simuler une coupure de connexion</label><button class="secondary full" onclick="configureV2()">Configurer la connexion V2</button><button class="secondary full" onclick="rafraichir()">Actualiser les données</button><button class="secondary full" onclick="annulerStocksEnAttente()">Abandonner les comptages non confirmés</button></div></div>
+<div id="settingsBox" class="sheetOverlay hidden"><div class="panel sheet"><div class="sheetHead"><h2>Réglages</h2><button class="textbtn" onclick="fermerReglages()">Fermer</button></div><p class="notice">Félix V2 · 0.6 · bac à sable. Ne jamais utiliser le déploiement V1.</p><label for="sonChoix">Son de confirmation</label><select id="sonChoix" onchange="changerSon()"><option value="soft">Discret</option><option value="silent">Silencieux</option><option value="clear">Plus audible</option></select><button class="secondary full" onclick="initAudio();bip(true,true)">Écouter le son</button><label class="checkline"><input type="checkbox" id="offlineToggle" onchange="simulerOffline(this.checked)"> Simuler une coupure de connexion</label><button class="secondary full" onclick="configureV2()">Configurer la connexion V2</button><button class="secondary full" onclick="rafraichir()">Actualiser les données</button><p class="notice" id="perf206">Dernière mesure : aucune. Le journal est enregistré avant la mise à jour différée du tableau Scanette.</p><button class="secondary full" onclick="annulerStocksEnAttente()">Abandonner les comptages non confirmés</button></div></div>
 <div id="orderBox" class="sheetOverlay hidden"><div class="panel sheet"><div class="sheetHead"><h2>Préparer la commande</h2><button class="textbtn" onclick="fermerCommande()">Fermer</button></div><p class="notice">Richardson · bac à sable. Aucun mail ne sera envoyé.</p><div id="orderList"></div><p id="orderWarn" class="notice"></p><input id="orderRef" type="text" placeholder="Référence de commande (facultatif)"><button class="secondary full" onclick="toggleRefPad()">⌨ Pavé de référence</button><div id="refPad" class="hidden" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0"></div><p id="archiveStatus" role="status" class="notice"></p><button class="secondary full" onclick="copier()">Copier la commande</button><textarea id="orderCopy" class="hidden" readonly></textarea><button class="full" id="archiveBtn" onclick="confirmerArchive()">Confirmer et archiver (test)</button><p class="notice">À utiliser seulement après avoir transmis la commande. Les scans restent dans le journal V2.</p></div></div>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
@@ -323,9 +323,9 @@ main,.page{padding-top:calc(10px + env(safe-area-inset-top))}h1{font-size:25px;l
     if(offlineTest)throw Error('Connexion simulée indisponible');
     if(!validEndpoint(endpoint)||!cle){let e=Error('Configure l’URL V2 et le code d’accès.');e.acces=true;throw e;}
     if(verifiedEndpoint!==endpoint){const check=await fetch(endpoint,{cache:'no-store',redirect:'follow'});if((await check.text()).trim()!=='FELIX_V2_SANDBOX_04'){let e=Error('Ce déploiement n’est pas le bac à sable Félix V2.');e.acces=true;throw e;}verifiedEndpoint=endpoint;}
-    const response=await fetch(endpoint,{method:'POST',body:JSON.stringify({cle,action,data,light:true}),redirect:'follow',cache:'no-store'});
+    const t206=performance.now();const response=await fetch(endpoint,{method:'POST',body:JSON.stringify({cle,action,data,light:true}),redirect:'follow',cache:'no-store'});
     if(!response.ok)throw Error('Serveur inaccessible : '+response.status);
-    const r=await response.json();if(!r.ok){let e=Error(r.error||'Erreur serveur');e.acces=/accès incorrect/i.test(e.message);throw e;}
+    const r=await response.json();const dt=Math.round(performance.now()-t206),p=r.perf;const label=p?`${action} : ${(dt/1000).toFixed(1)} s au total · serveur ${(p.serverMs/1000).toFixed(1)} s${p.stateMs==null?'':` · lecture ${(p.stateMs/1000).toFixed(1)} s · verrou ${(p.lockMs/1000).toFixed(1)} s · journal ${(p.commitMs/1000).toFixed(1)} s`}`:'Le serveur ne renvoie pas les mesures V2.06 : vérifie son déploiement.';if($('perf206'))$('perf206').textContent=label;if(!r.ok){let e=Error(r.error||'Erreur serveur');e.acces=/accès incorrect/i.test(e.message);throw e;}
     if(r.environment!=='FELIX_V2_SANDBOX_04')throw Error('Environnement inattendu');onlineVerified=true;syncError=false;return r;
   }
   function updateMeta(r){if(r.meta){meta=r.meta;aliases=r.aliases||{};conflicts=r.conflicts||[];}else if(r.metaPatch){Object.assign(meta,r.metaPatch);}else return;try{localStorage.setItem('felix_v204_sandbox_meta',JSON.stringify(meta));localStorage.setItem('felix_v204_sandbox_aliases',JSON.stringify(aliases));localStorage.setItem('felix_v204_sandbox_conflicts',JSON.stringify(conflicts));}catch(e){}}
@@ -700,7 +700,7 @@ main,.page{padding-top:calc(10px + env(safe-area-inset-top))}h1{font-size:25px;l
     const s = $('sync');
     if (err || offlineTest || syncError || !onlineVerified) { s.className = 'err'; s.textContent = '● Connexion en attente · ' + file.length + ' mouvement(s) en attente'; }
     else if (file.length || envoiEnCours || stockQueue.length || stockBusy) { s.className = 'wait'; s.textContent = '◷ Enregistré localement · synchronisation (' + (file.length+stockQueue.length) + ')'; }
-    else { s.className = 'ok'; s.textContent = '✓ Synchronisé · Sheet de test'; }
+    else { s.className = 'ok'; s.textContent = '✓ Journal synchronisé · tableau différé'; }
   }
 
   function planifierEnvoi(delai) {
@@ -767,6 +767,7 @@ main,.page{padding-top:calc(10px + env(safe-area-inset-top))}h1{font-size:25px;l
     if(id==='pgBons')chargerBons();if(id==='pgCat')afficherCatalogue();if(id==='pgInv')afficherInventaire();
   }
   async function fermerPage(){if(modeBusy)return;modeBusy=true;try{await closeMode();}finally{modeBusy=false;}$('last').classList.add('hidden');pages.forEach(p=>$(p).classList.add('hidden'));navIds.forEach(b=>$(b).classList.remove('on'));$('nMore').setAttribute('aria-expanded','false');$('nScan').classList.add('on');document.body.dataset.page='scan';window.scrollTo(0,0);}
+  let invLimit206=80,invFilter206='',catLimit206=80,catFilter206='';
   let invLieu='camion',gapOnly=false,stockBusy=false, gapQty={},stockQueue=[],stockFailed=false;
   try{stockQueue=JSON.parse(localStorage.getItem('felix_v205_stockqueue')||'[]')}catch(e){}
   function annulerStocksEnAttente(){if(stockBusy||!stockQueue.length)return;if(!confirm("Abandonner les comptages non confirmés localement ? Les mouvements déjà enregistrés restent dans le journal."))return;stockQueue=[];stockFailed=false;saveStock();afficher();rafraichir();}
@@ -779,12 +780,12 @@ main,.page{padding-top:calc(10px + env(safe-area-inset-top))}h1{font-size:25px;l
   function missing(c){const x=meta[c];return x&&x.target!=null&&stockVal(c,'camion')!=null?Math.max(0,x.target-stockVal(c,'camion')):0;}
   function orderable(c,qty=qteDe(c)){const x=meta[c];return x?.refs?.[0]&&!x.ambiguous?Math.max(0,missing(c)-qty-(x.advance||0)-(x.reserved||0)):0;}
   function afficherInventaire(){
-    const q=norm($('invSearch').value);$('invCamion').classList.toggle('on',invLieu==='camion');$('invDepot').classList.toggle('on',invLieu==='depot');$('gapCard').classList.toggle('activeGap',gapOnly);$('gapHint').classList.toggle('hidden',!gapOnly);
+    const q=norm($('invSearch').value),f206=q+'|'+invLieu+'|'+gapOnly;if(f206!==invFilter206){invLimit206=80;invFilter206=f206;}$('invCamion').classList.toggle('on',invLieu==='camion');$('invDepot').classList.toggle('on',invLieu==='depot');$('gapCard').classList.toggle('activeGap',gapOnly);$('gapHint').classList.toggle('hidden',!gapOnly);
     const quantities=Object.fromEntries(listeACommander().map(x=>[x.code,x.qty]));const codes=Object.keys(meta).filter(c=>meta[c].refs?.some(Boolean)&&!meta[c].ambiguous);$('invCount').textContent=codes.filter(c=>stockVal(c,invLieu)!=null).length;$('invGap').textContent=invLieu==='camion'?codes.filter(c=>missing(c)>0).length:'—';
-    $('invList').innerHTML=codes.filter(c=>(!gapOnly||missing(c)>0)&&norm(c+' '+cat[c]+' '+(meta[c].refs||[]).join(' ')).includes(q)).sort((a,b)=>cat[a].localeCompare(cat[b],'fr')).map(c=>{
+    const filtered206=codes.filter(c=>(!gapOnly||missing(c)>0)&&norm(c+' '+cat[c]+' '+(meta[c].refs||[]).join(' ')).includes(q)).sort((a,b)=>cat[a].localeCompare(cat[b],'fr'));$('invList').innerHTML=filtered206.slice(0,invLimit206).map(c=>{
       const x=meta[c],v=stockVal(c,invLieu),t=invLieu==='camion'?x.target:null,low=t!=null&&v!=null&&v<t,shade=v==null||t==null?'#526174':low?(v<=t*.25?'#B84942':'#A16B26'):'#277854',avail=orderable(c,quantities[c]||0),n=Math.min(avail,gapQty[c]??avail),disabled='';
       return `<div class="invCard"><div class="invTitle"><strong style="color:${shade}">${esc(cat[c])}</strong><b>${v??'—'}${t!=null?' / '+t:''}</b></div><small>${esc(c)} · ${v==null?'Non compté':t==null?'Quantité enregistrée':low?missing(c)+' manquante(s)':'Cible atteinte'}</small>${t!=null&&v!=null?`<div class="invTrack"><i style="background:${shade};width:${t===0?100:Math.min(100,v/t*100)}%"></i></div>`:''}${gapOnly?`<small>Déjà pris en compte : ${(quantities[c]||0)+(x.advance||0)+(x.reserved||0)} · ajout possible : ${avail}</small><div class="invControls"><button class="pm moins" onclick="gapChange('${esc(c)}',-1)" ${disabled}>−</button><b>${n}</b><button class="pm plus" onclick="gapChange('${esc(c)}',1)" ${disabled}>+</button><button class="secondary" onclick="gapAdd('${esc(c)}')" ${!n||stockQueue.some(y=>y.action==='ecart'&&y.data.code===c)?'disabled':''}>Ajouter</button></div>`:`<div class="invControls"><button class="secondary" onclick="stockDelta('${esc(c)}',-10)" ${disabled}>−10</button><button class="pm moins" onclick="stockDelta('${esc(c)}',-1)" ${disabled}>−</button><button class="stockValue" onclick="stockDirect('${esc(c)}')" ${disabled}>${v??'—'}</button><button class="pm plus" onclick="stockDelta('${esc(c)}',1)" ${disabled}>+</button><button class="secondary" onclick="stockDelta('${esc(c)}',10)" ${disabled}>+10</button></div>`}</div>`;
-    }).join('')||'<p class="notice">Aucun article.</p>';
+    }).join('')||'<p class="notice">Aucun article.</p>';if(filtered206.length>invLimit206)$('invList').insertAdjacentHTML('beforeend',`<button class="secondary full" onclick="invLimit206+=80;afficherInventaire()">Afficher 80 articles de plus (${filtered206.length-invLimit206} restants)</button>`);
   }
   function gapChange(c,d){gapQty[c]=Math.max(0,Math.min(orderable(c),(gapQty[c]??orderable(c))+d));afficherInventaire();}
   function stockAction(action,data){const tail=stockQueue[stockQueue.length-1];if(action==='inventaire'&&tail?.action===action&&tail.data.code===data.code&&tail.data.lieu===data.lieu&&stockQueue.length>(stockBusy?1:0)&&!stockFailed){tail.data.value=data.value;}else stockQueue.push({action,data});saveStock();afficherInventaire();etatSync();clearTimeout(stockAction.t);stockAction.t=setTimeout(pump,350);}
@@ -985,9 +986,9 @@ main,.page{padding-top:calc(10px + env(safe-area-inset-top))}h1{font-size:25px;l
 
   let filtreCat=false;
   function afficherCatalogue(){
-    const q=norm($('catSearch').value);$('catFilter').classList.toggle('on',filtreCat);
+    const q=norm($('catSearch').value),f206=q+'|'+filtreCat;if(f206!==catFilter206){catLimit206=80;catFilter206=f206;}$('catFilter').classList.toggle('on',filtreCat);
     const codes=Object.keys(cat).filter(c=>(!filtreCat||cat[c]===INCONNU)&&norm(c+' '+cat[c]+' '+(meta[c]?.refs||[]).join(' ')).includes(q)).sort((a,b)=>cat[a].localeCompare(cat[b],'fr'));
-    $('catList').innerHTML=codes.map(c=>`<div class="catalogRow ${cat[c]===INCONNU?'unknown':''}"><div><strong>${esc(cat[c])}</strong><small>${esc(c)}${meta[c]?.family?' · '+esc(meta[c].family):''}${meta[c]?.best?' · '+esc(meta[c].best)+' '+esc(meta[c].supplier):''}</small></div>${cat[c]===INCONNU?`<button class="secondary" onclick="renommerArticle('${esc(c)}')">Nommer</button>`:''}<button aria-label="Ajouter ${esc(c)}" onclick="plus('${esc(c)}')">+ Ajouter</button></div>`).join('')||'<p class="notice">Aucun article.</p>';
+    $('catList').innerHTML=codes.slice(0,catLimit206).map(c=>`<div class="catalogRow ${cat[c]===INCONNU?'unknown':''}"><div><strong>${esc(cat[c])}</strong><small>${esc(c)}${meta[c]?.family?' · '+esc(meta[c].family):''}${meta[c]?.best?' · '+esc(meta[c].best)+' '+esc(meta[c].supplier):''}</small></div>${cat[c]===INCONNU?`<button class="secondary" onclick="renommerArticle('${esc(c)}')">Nommer</button>`:''}<button aria-label="Ajouter ${esc(c)}" onclick="plus('${esc(c)}')">+ Ajouter</button></div>`).join('')||'<p class="notice">Aucun article.</p>';if(codes.length>catLimit206)$('catList').insertAdjacentHTML('beforeend',`<button class="secondary full" onclick="catLimit206+=80;afficherCatalogue()">Afficher 80 articles de plus (${codes.length-catLimit206} restants)</button>`);
   }
   async function renommerArticle(c){let n=prompt('Désignation de '+c,cat[c]===INCONNU?'':cat[c]);if(!n||!n.trim())return;if(file.length||envoiEnCours){info('Attends la fin de la synchronisation.',true);return;}try{let r=await api('rename',{code:c,name:n.trim().slice(0,120)});accept(r);afficher();info('Article renommé');}catch(e){info(e.message,true)}}
   let commandeSnapshot='',commandeId='',archiveIntent=null,archiveRunning=false;
@@ -1083,7 +1084,7 @@ main,.page{padding-top:calc(10px + env(safe-area-inset-top))}h1{font-size:25px;l
     if (e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey) tampon += e.key;
   });
   document.body.dataset.page='scan';
-  setInterval(()=>{if(!document.hidden&&!file.length&&!envoiEnCours&&!stockBusy&&cle&&endpoint)rafraichir(false)},120000);
+  setInterval(()=>{if(!document.hidden&&!file.length&&!envoiEnCours&&!stockBusy&&cle&&endpoint)rafraichir(false)},180000);
   window.addEventListener('online',()=>{if(file.length)envoyer();else if(stockQueue.length||archiveIntent)pump();else rafraichir(false)});
   afficher();
   rafraichir();
