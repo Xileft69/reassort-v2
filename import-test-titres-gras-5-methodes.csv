@@ -1,0 +1,6 @@
+Catalogue,Sous-catalogue,Libelle,Code fournisseur,Marque,Code fabricant,Description,Prix d achat,Prix de vente,Taux de TVA,Unite,Eco-participation HT
+Test Claude,Titres gras,<b>1 CHAUFFE EAU 200 L BLINDE</b>,,,,<i>Test titre gras<br>Methode balise b</i>,0,0,20,u,
+Test Claude,Titres gras,<strong>2 REMPLACEMENT GROUPE DE SECURITE</strong>,,,,<i>Test titre gras<br>Methode balise strong</i>,0,0,20,u,
+Test Claude,Titres gras,**3 ESPACE DOUCHE 120**,,,,<i>Test titre gras<br>Methode double etoile</i>,0,0,20,u,
+Test Claude,Titres gras,𝟒 𝐄𝐒𝐏𝐀𝐂𝐄 𝐖𝐂 𝐒𝐔𝐒𝐏𝐄𝐍𝐃𝐔,,,,<i>Test titre gras<br>Methode caracteres gras unicode</i>,0,0,20,u,
+Test Claude,Titres gras,5 DESEMBOUAGE COMPLET,,,,<b>5 DESEMBOUAGE COMPLET</b><br><i>Test titre gras<br>Methode gras dans la description</i>,0,0,20,u,
